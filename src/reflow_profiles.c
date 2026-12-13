@@ -41,6 +41,26 @@ static const profile syntechlfprofile = {
 	}
 };
 
+// MG Chemicals 4902P Sn42/Bi57/Ag1 low temperature paste, Type 3 (TDS ver. 3.1, April 2026)
+// Preheat <=1C/s, soak 110-139C, liquidus 138C, 60-90s above it, peak 160-180C
+static const profile mg4902pprofile = {
+	"MG 4902P LOWTEMP", {
+		 50, 50, 50, 53, 62, 72, 82, 93,101,109,116,121,126,132,139,146, // 0-150s
+		157,166,172,175,171,160,142,120, 94, 70, 50,  0,  0,  0,  0,  0, // 160-310s
+		  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0  // 320-470s
+	}
+};
+
+// MG Chemicals 4900P SAC305 no-clean paste, Type 3 (TDS ver. 2.04, February 2018)
+// Preheat <2.5C/s, soak 120-160C, liquidus 217C, peak 230-249C
+static const profile mg4900pprofile = {
+	"MG 4900P SAC305", {
+		 50, 50, 50, 62, 75, 88,100,108,115,122,127,132,137,140,144,147, // 0-150s
+		152,156,161,165,170,174,181,188,196,208,220,232,240,245,240,230, // 160-310s
+		217,200,180,160,140,120,100, 80, 60,  0,  0,  0,  0,  0,  0,  0  // 320-470s
+	}
+};
+
 #ifdef RAMPTEST
 // Ramp speed test temp profile
 static const profile rampspeed_testprofile = {
@@ -73,6 +93,8 @@ static const profile* profiles[] = {
 	&syntechlfprofile,
 	&nc31profile,
 	&am4300profile,
+	&mg4902pprofile,
+	&mg4900pprofile,
 #ifdef RAMPTEST
 	&rampspeed_testprofile,
 #endif
