@@ -34,7 +34,8 @@ S_SRCS += $(wildcard $(SRC_DIR)*.s)
 
 OBJS := $(patsubst $(SRC_DIR)%.c,$(BUILD_DIR)%.o,$(C_SRCS)) $(patsubst $(SRC_DIR)%.s,$(BUILD_DIR)%.o,$(S_SRCS))
 
-C_DEPS := $(wildcard *.d)
+C_DEPS := $(wildcard $(BUILD_DIR)*.d)
+-include $(C_DEPS)
 
 all: axf
 
