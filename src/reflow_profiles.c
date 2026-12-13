@@ -93,8 +93,6 @@ static const profile* profiles[] = {
 	&syntechlfprofile,
 	&nc31profile,
 	&am4300profile,
-	&mg4902pprofile,
-	&mg4900pprofile,
 #ifdef RAMPTEST
 	&rampspeed_testprofile,
 #endif
@@ -102,10 +100,23 @@ static const profile* profiles[] = {
 	&pidcontrol_testprofile,
 #endif
 	(profile*) &ee1,
-	(profile*) &ee2
+	(profile*) &ee2,
+	// New profiles go after the custom ones, so the profile index already
+	// stored in NV keeps selecting the same profile after an upgrade.
+	&mg4902pprofile,
+	&mg4900pprofile,
 };
 
 #define NUMPROFILES (sizeof(profiles) / sizeof(profiles[0]))
+
+static int ProfileIdxOf(const void* p) {
+	for (int i = 0; i < NUMPROFILES; i++) {
+		if ((const void*)profiles[i] == p) {
+			return i;
+		}
+	}
+	return 0;
+}
 
 // current profile index
 static uint8_t profileidx = 0;
@@ -168,17 +179,17 @@ int Reflow_SelectProfileIdx(int idx) {
 
 int Reflow_SelectEEProfileIdx(int idx) {
 	if (idx == 1) {
-		profileidx = (NUMPROFILES - 2);
+		profileidx = ProfileIdxOf(&ee1);
 	} else if (idx == 2) {
-		profileidx = (NUMPROFILES - 1);
+		profileidx = ProfileIdxOf(&ee2);
 	}
 	return profileidx;
 }
 
 int Reflow_GetEEProfileIdx(void) {
-	if (profileidx == (NUMPROFILES - 2)) {
+	if (profiles[profileidx] == (profile*) &ee1) {
 		return 1;
-	} else 	if (profileidx == (NUMPROFILES - 1)) {
+	} else if (profiles[profileidx] == (profile*) &ee2) {
 		return 2;
 	} else {
 		return 0;
@@ -189,10 +200,10 @@ int Reflow_SaveEEProfile(void) {
 	int retval = 0;
 	uint8_t offset;
 	uint16_t* tempptr;
-	if (profileidx == (NUMPROFILES - 2)) {
+	if (profiles[profileidx] == (profile*) &ee1) {
 		offset = 0;
 		tempptr = ee1.temperatures;
-	} else if (profileidx == (NUMPROFILES - 1)) {
+	} else if (profiles[profileidx] == (profile*) &ee2) {
 		offset = 128;
 		tempptr = ee2.temperatures;
 	} else {
