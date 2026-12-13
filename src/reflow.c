@@ -50,6 +50,18 @@
 #define PEAK_BOOST_LEAD (20)
 #define PEAK_HOLD_MAX (60)
 
+// Bang-bang heating (setup menu, on by default). The heater PWM runs at 5 Hz,
+// and the quartz IR elements give out far less heat in short pulses than their
+// duty cycle suggests, because the filament never gets fully hot. Instead the
+// heater is either fully on or off: on once the oven is BANGBANG_HYST degrees
+// below the setpoint, off once it reaches it. The gap keeps sensor noise from
+// toggling the heater every cycle. The fan stays at its minimum speed until the
+// oven is more than BANGBANG_FAN_MARGIN over the setpoint, as on the cooling
+// side of a profile, and then the PID sets it. Without the margin the PID's
+// derivative term runs the fan between heater bursts on the way up.
+#define BANGBANG_HYST (1.0f)
+#define BANGBANG_FAN_MARGIN (3.0f)
+
 static PidType PID;
 
 static uint16_t intsetpoint;
@@ -68,6 +80,7 @@ static int standby_logging = 0;
 static int32_t peak_offset = 0;
 static uint8_t peak_done = 0;
 static uint8_t peak_boost = 0;
+static uint8_t bangbang_on = 0;
 
 static int32_t Reflow_Work(void) {
 	static ReflowMode_t oldmode = REFLOW_INITIAL;
@@ -198,6 +211,7 @@ void Reflow_Init(void) {
 	peak_offset = 0;
 	peak_done = 0;
 	peak_boost = 0;
+	bangbang_on = 0;
 
 	// Start work
 	Sched_SetState(REFLOW_WORK, 2, 0);
@@ -340,10 +354,28 @@ int32_t Reflow_Run(uint32_t thetime, float meastemp, uint8_t* pheat, uint8_t* pf
 	PID.myInput = meastemp;
 	PID_Compute(&PID);
 	uint32_t out = PID.myOutput;
+	if (meastemp < PID.mySetpoint - BANGBANG_HYST) {
+		bangbang_on = 1;
+	} else if (meastemp >= PID.mySetpoint) {
+		bangbang_on = 0;
+	}
+
 	if (peak_boost && !manualsetpoint) {
 		// Full heat on the way to the peak
 		*pheat = 255;
 		*pfan = NV_GetConfig(REFLOW_MIN_FAN_SPEED);
+	} else if (NV_GetConfig(REFLOW_BANGBANG_MODE)) {
+		if (bangbang_on) {
+			*pheat = 255;
+			*pfan = NV_GetConfig(REFLOW_MIN_FAN_SPEED);
+		} else {
+			*pheat = 0;
+			if (meastemp > PID.mySetpoint + BANGBANG_FAN_MARGIN && out < 248) {
+				*pfan = 255 - out; // Let the PID decide how hard to cool
+			} else {
+				*pfan = NV_GetConfig(REFLOW_MIN_FAN_SPEED);
+			}
+		}
 	} else if (out < 248) { // Fan in reverse
 		*pfan = 255 - out;
 		*pheat = 0;

@@ -136,6 +136,11 @@ void Reflow_ValidateNV(void) {
 		NV_SetConfig(REFLOW_MIN_FAN_SPEED, 8);
 	}
 
+	if (NV_GetConfig(REFLOW_BANGBANG_MODE) == 255) {
+		// Default to bang-bang heating
+		NV_SetConfig(REFLOW_BANGBANG_MODE, 1);
+	}
+
 	if (NV_GetConfig(REFLOW_BAKE_SETPOINT_H) == 255 || NV_GetConfig(REFLOW_BAKE_SETPOINT_L) == 255) {
 		NV_SetConfig(REFLOW_BAKE_SETPOINT_H, SETPOINT_DEFAULT >> 8);
 		NV_SetConfig(REFLOW_BAKE_SETPOINT_L, (uint8_t)SETPOINT_DEFAULT);
