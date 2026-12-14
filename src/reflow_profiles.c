@@ -44,12 +44,15 @@ static const profile syntechlfprofile = {
 // MG Chemicals 4902P Sn42/Bi57/Ag1 low temperature paste, Type 3 (TDS ver. 3.1, April 2026)
 // Preheat <=1C/s, soak 110-139C, liquidus 138C, 60-90s above it, peak 160-180C
 // The setpoints are oven sensor temperatures, which read below the board on the
-// way to the peak (see the 4900P note). The peak is lowered by the same
-// reasoning but has not been measured on a board yet.
+// way to the peak (see the 4900P note), but paste under a module heats far
+// more slowly than the exposed board. The peak is a 40s hold at 160C: with the
+// heater cycling rather than flat out the exposed board stays inside the
+// paste's window while the module catches up. Start with the oven at about
+// 50C and raise the board off the tray.
 static const profile mg4902pprofile = {
 	"MG 4902P LOWTEMP", {
-		 50, 50, 50, 53, 62, 72, 82, 93,101,109,116,121,126,132,139,144, // 0-150s
-		150,156,161,165,160,150,138,120, 94, 70, 50,  0,  0,  0,  0,  0, // 160-310s
+		 50, 50, 50, 53, 62, 72, 82, 93,101,109,116,121,126,132,138,144, // 0-150s
+		150,155,160,160,160,160,152,140,125,105, 85, 65, 50,  0,  0,  0, // 160-310s
 		  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0  // 320-470s
 	}
 };
