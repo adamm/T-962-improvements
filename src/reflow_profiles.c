@@ -53,10 +53,12 @@ static const profile mg4902pprofile = {
 
 // MG Chemicals 4900P SAC305 no-clean paste, Type 3 (TDS ver. 2.04, February 2018)
 // Preheat <2.5C/s, soak 120-160C, liquidus 217C, peak 230-249C
+// Peak set to 238C: a T-962 only climbs ~0.4C/s near the top, so a 245C peak
+// kept the paste above liquidus for ~100s
 static const profile mg4900pprofile = {
 	"MG 4900P SAC305", {
 		 50, 50, 50, 62, 75, 88,100,108,115,122,127,132,137,140,144,147, // 0-150s
-		152,156,161,165,170,174,181,188,196,208,220,232,240,245,240,230, // 160-310s
+		152,156,161,165,170,174,181,188,196,208,220,228,234,238,234,226, // 160-310s
 		217,200,180,160,140,120,100, 80, 60,  0,  0,  0,  0,  0,  0,  0  // 320-470s
 	}
 };
