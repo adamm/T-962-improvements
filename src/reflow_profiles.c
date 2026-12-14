@@ -43,23 +43,29 @@ static const profile syntechlfprofile = {
 
 // MG Chemicals 4902P Sn42/Bi57/Ag1 low temperature paste, Type 3 (TDS ver. 3.1, April 2026)
 // Preheat <=1C/s, soak 110-139C, liquidus 138C, 60-90s above it, peak 160-180C
+// The setpoints are oven sensor temperatures, which read below the board on the
+// way to the peak (see the 4900P note). The peak is lowered by the same
+// reasoning but has not been measured on a board yet.
 static const profile mg4902pprofile = {
 	"MG 4902P LOWTEMP", {
-		 50, 50, 50, 53, 62, 72, 82, 93,101,109,116,121,126,132,139,146, // 0-150s
-		157,166,172,175,171,160,142,120, 94, 70, 50,  0,  0,  0,  0,  0, // 160-310s
+		 50, 50, 50, 53, 62, 72, 82, 93,101,109,116,121,126,132,139,144, // 0-150s
+		150,156,161,165,160,150,138,120, 94, 70, 50,  0,  0,  0,  0,  0, // 160-310s
 		  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0  // 320-470s
 	}
 };
 
 // MG Chemicals 4900P SAC305 no-clean paste, Type 3 (TDS ver. 2.04, February 2018)
 // Preheat <2.5C/s, soak 120-160C, liquidus 217C, peak 230-249C
-// Peak set to 238C: a T-962 only climbs ~0.4C/s near the top, so a 245C peak
-// kept the paste above liquidus for ~100s
+// The setpoints are oven sensor temperatures, not board temperatures. The
+// sensors sit in the air by the walls, while a board takes up the IR from the
+// lamps directly, so with the heater flat out the board runs ahead: a thermo-
+// couple taped to a test board read 17C over the oven at 187C and 25C over at
+// 206C. The 215C peak is meant to put the board at about 240C.
 static const profile mg4900pprofile = {
 	"MG 4900P SAC305", {
 		 50, 50, 50, 62, 75, 88,100,108,115,122,127,132,137,140,144,147, // 0-150s
-		152,156,161,165,170,174,181,188,196,208,220,228,234,238,234,226, // 160-310s
-		217,200,180,160,140,120,100, 80, 60,  0,  0,  0,  0,  0,  0,  0  // 320-470s
+		152,156,161,165,170,178,186,194,202,208,213,215,210,200,190,175, // 160-310s
+		160,145,130,115,100, 85, 70, 60,  0,  0,  0,  0,  0,  0,  0,  0  // 320-470s
 	}
 };
 
