@@ -237,33 +237,6 @@ uint16_t Reflow_GetSetpointAtIdx(uint8_t idx) {
 	return profiles[profileidx]->temperatures[idx];
 }
 
-// Returns the index of the profile's peak, or -1 when it has none. A peak is the
-// hottest setpoint, and only counts if it is a single point: both neighbours are
-// cooler. Profiles with a flat top (such as the ramp and PID test profiles) have
-// no peak and are left entirely to the PID.
-int Reflow_GetPeakIdx(void) {
-	int peakidx = -1;
-	uint16_t peak = 0;
-	int len = 0;
-	while (len < NUMPROFILETEMPS && Reflow_GetSetpointAtIdx(len) > 0) {
-		if (Reflow_GetSetpointAtIdx(len) > peak) {
-			peak = Reflow_GetSetpointAtIdx(len);
-			peakidx = len;
-		}
-		len++;
-	}
-	if (peakidx < 1) {
-		return -1;
-	}
-	if (Reflow_GetSetpointAtIdx(peakidx - 1) >= peak) {
-		return -1;
-	}
-	if (peakidx + 1 < len && Reflow_GetSetpointAtIdx(peakidx + 1) >= peak) {
-		return -1;
-	}
-	return peakidx;
-}
-
 void Reflow_SetSetpointAtIdx(uint8_t idx, uint16_t value) {
 	if (idx > (NUMPROFILETEMPS - 1)) { return; }
 	if (value > SETPOINT_MAX) { return; }

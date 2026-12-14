@@ -39,17 +39,6 @@
 
 #define TICKS_PER_SECOND (1000 / PID_TIMEBASE)
 
-// Peak handling. Near its setpoint the PID tapers the heater off (proportional
-// droop plus a strong derivative term that brakes on the rate of rise), and the
-// peak of a profile is a single point, so the oven turns back before it gets
-// there. Instead, for the last PEAK_BOOST_LEAD seconds before the peak the
-// heater runs flat out until the oven reaches the peak temperature. The profile
-// clock is lined up with that moment: if the oven gets there early the profile
-// skips ahead to the peak, and if it is late the profile waits at the peak, for
-// at most PEAK_HOLD_MAX seconds, before it starts the cooling side.
-#define PEAK_BOOST_LEAD (20)
-#define PEAK_HOLD_MAX (60)
-
 // Bang-bang heating (setup menu, on by default). The heater PWM runs at 5 Hz,
 // and the quartz IR elements give out far less heat in short pulses than their
 // duty cycle suggests, because the filament never gets fully hot. Instead the
@@ -75,11 +64,6 @@ static uint16_t numticks = 0;
 
 static int standby_logging = 0;
 
-// Seconds the profile clock is shifted from the run time: negative while
-// waiting at the peak, positive after reaching the peak early
-static int32_t peak_offset = 0;
-static uint8_t peak_done = 0;
-static uint8_t peak_boost = 0;
 static uint8_t bangbang_on = 0;
 
 static int32_t Reflow_Work(void) {
@@ -112,7 +96,7 @@ static int32_t Reflow_Work(void) {
 
 	} else if(mymode == REFLOW_REFLOW) {
 		reflowdone = Reflow_Run(ticks, avgtemp, &heat, &fan, 0) ? 1 : 0;
-		modestr = peak_boost ? "REFLOW-PEAK" : "REFLOW";
+		modestr = "REFLOW";
 
 	} else {
 		heat = fan = 0;
@@ -208,9 +192,6 @@ void Reflow_Init(void) {
 	PID_SetMode(&PID, PID_Mode_Automatic);
 	RTC_Zero();
 
-	peak_offset = 0;
-	peak_done = 0;
-	peak_boost = 0;
 	bangbang_on = 0;
 
 	// Start work
@@ -281,43 +262,10 @@ int32_t Reflow_Run(uint32_t thetime, float meastemp, uint8_t* pheat, uint8_t* pf
 			retval = -1;
 		}
 	} else {
-		int32_t ptime = (int32_t)thetime + peak_offset;
-		peak_boost = 0;
-
-		int peakidx = peak_done ? -1 : Reflow_GetPeakIdx();
-		if (peakidx >= 0) {
-			int32_t peaktime = peakidx * 10;
-			float peaktemp = (float)Reflow_GetSetpointAtIdx(peakidx);
-
-			if (meastemp >= peaktemp) {
-				peak_done = 1;
-				if (ptime < peaktime) {
-					// Got there early: skip ahead to the peak
-					peak_offset += peaktime - ptime;
-					ptime = peaktime;
-				}
-				printf("\n# Peak %.0fC reached at %us, profile clock %+lds",
-				       peaktemp, (unsigned)thetime, (long)peak_offset);
-			} else if (ptime >= peaktime) {
-				if (-peak_offset + (ptime - peaktime) <= PEAK_HOLD_MAX) {
-					// Not there yet: hold the profile at the peak
-					peak_offset -= ptime - peaktime;
-					ptime = peaktime;
-					peak_boost = 1;
-				} else {
-					peak_done = 1;
-					printf("\n# Peak %.0fC not reached after waiting %ds, continuing",
-					       peaktemp, PEAK_HOLD_MAX);
-				}
-			} else if (ptime >= peaktime - PEAK_BOOST_LEAD) {
-				peak_boost = 1;
-			}
-		}
-
 		// Figure out what setpoint to use from the profile, brute-force way. Fix this.
-		uint8_t idx = ptime / 10;
+		uint8_t idx = thetime / 10;
 		uint16_t start = idx * 10;
-		uint16_t offset = ptime - start;
+		uint16_t offset = thetime - start;
 		if (idx < (NUMPROFILETEMPS - 2)) {
 			uint16_t value = Reflow_GetSetpointAtIdx(idx);
 			uint16_t value2 = Reflow_GetSetpointAtIdx(idx + 1);
@@ -360,11 +308,7 @@ int32_t Reflow_Run(uint32_t thetime, float meastemp, uint8_t* pheat, uint8_t* pf
 		bangbang_on = 0;
 	}
 
-	if (peak_boost && !manualsetpoint) {
-		// Full heat on the way to the peak
-		*pheat = 255;
-		*pfan = NV_GetConfig(REFLOW_MIN_FAN_SPEED);
-	} else if (NV_GetConfig(REFLOW_BANGBANG_MODE)) {
+	if (NV_GetConfig(REFLOW_BANGBANG_MODE)) {
 		if (bangbang_on) {
 			*pheat = 255;
 			*pfan = NV_GetConfig(REFLOW_MIN_FAN_SPEED);
